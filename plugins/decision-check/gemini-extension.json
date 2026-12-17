@@ -1,0 +1,5 @@
+{
+  "name": "decision-check",
+  "version": "0.2.0",
+  "description": "Save confirmed grilling decisions and reuse them during implementation and review. Ask only about choices that still need the user."
+}
