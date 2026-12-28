@@ -68,7 +68,7 @@ GLUED = re.compile(r"(\\[nrt])(?=(?i:sk[-_]|gh[pousr]_|github_pat_|glpat-|xox[ab
 
 
 # words joined by underscores and an ending: a file name, not a key
-FILE = re.compile(r"[a-z]{2,}(?:_(?:[a-z]+|v?\d{1,4})){2,}\.[a-z]{1,4}(?!\w)")
+FILE = re.compile(r"[a-z]{2,}(?:_(?:[a-z]+|v?\d{1,4})){2,}\.[a-z]{1,4}(?!\w|\S*@)")
 
 
 def mask(s, named=True):

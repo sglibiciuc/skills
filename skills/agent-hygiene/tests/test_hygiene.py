@@ -336,7 +336,7 @@ class Secrets(Case):
         self.tool("collect", run)
         write(os.path.join(run, "model", "corrections-1.json"), json.dumps([{"id": "m1", "mistake": "used " + KEY, "quote": "again"}]))
         write(os.path.join(run, "model", "mistakes.json"), json.dumps([{"mistake": "used " + KEY, "form": "check", "why": "w", "installed": True,
-                                                                       "cure": "hooks/token-check.py hooks/block_production_database_commands_v2.py " + TOKEN, "undo": "remove hooks/token-check.py, " + TOKEN + ".py " + KEY + ".py"}]))
+                                                                       "cure": "hooks/token-check.py hooks/block_production_database_commands_v2.py " + TOKEN, "undo": "remove hooks/token-check.py, " + TOKEN + ".py " + KEY + ".py first_middle_last.jr@example.com:hunter" + "22"}]))
         self.tool("record", run)
         self.tool("count", run)
         book = read(os.path.join(self.state, "mistakes.json"))
@@ -345,7 +345,7 @@ class Secrets(Case):
         with open(os.path.join(run, "model", "corrections-count.json"), encoding="utf-8") as f:
             self.assertEqual(json.load(f)[0]["cured"], datetime.date.today().isoformat())
         for text in (book, read(os.path.join(run, "model", "mistakes.json")), read(os.path.join(run, "model", "corrections-count.json"))):
-            self.assertFalse(KEY in text or TOKEN in text)
+            self.assertFalse(KEY in text or TOKEN in text or "hunter" + "22" in text)
 
     def test_the_chat_text_is_removed_at_the_end(self):
         self.chat("s", [("user", "ORDINARY-WORDS")])
