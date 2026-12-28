@@ -37,9 +37,7 @@ In other clients the agent collects the same facts from whatever session log it 
 
 The script reads the transcript on your computer, runs nothing from it and sends nothing anywhere. Its output goes to your agent, and so to your model provider.
 
-It masks common credential formats with `***`, but this is a safety net, not a guarantee. For example, it does not catch `curl -u user:password`, `DB_PASS=`, cookies, `private_key=`, `Authorization: Token`, a key with no label, or personal data such as email addresses. File paths are printed as they are. Do not paste the output into public places without reading it.
-
-Masking covers the script's output only. The agent also opens the transcript and the subagent transcripts directly, and in other clients reads the session log without the script, so it sees whatever they contain.
+Masking the output by known patterns does not replace checking it for sensitive data.
 
 ## License
 
