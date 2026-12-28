@@ -52,6 +52,7 @@ If a skill has its own README, it may list other tools and other ways to install
 - **[clear-writing](skills/clear-writing/)**: writes, edits and reviews business emails and messages in Russian using the method of Maxim Ilyakhov and Lyudmila Sarycheva.
 - **[decision-brief](skills/decision-brief/)** researches a request and presents the choices, with a recommendation for each. Written in English, replies in your language.
 - **[mnemaos](skills/mnemaos/)**: builds a personal memory for your AI as a local folder of Markdown files, with an optional memory server over MCP. In English.
+- **[session-to-runbook](skills/session-to-runbook/README.md)**: turns a work session into checks that stop its mistakes from repeating, and into a runbook for that kind of work. In English, replies in your language.
 - **[thoughts-to-doc](skills/thoughts-to-doc/)**: asks questions one at a time until your idea becomes one plain brief that a person or an AI agent can act on. In English, talks in any language.
 
 ## Bugs and ideas
