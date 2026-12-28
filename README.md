@@ -48,6 +48,7 @@ If a skill has its own README, it may list other tools and other ways to install
 
 ### Skills
 
+- **[agent-hygiene](skills/agent-hygiene/README.md)**: finds what you had to correct more than once across your chats with AI agents, turns it into checks, and tidies your setup with a plan first and an undo. In English, replies in your language.
 - **[autonomous-loop-onboarding](skills/autonomous-loop-onboarding/)**: sets up an autonomous task loop where you queue a task, an AI agent does it, checks its work and hands it back for your approval. In English.
 - **[clear-writing](skills/clear-writing/)**: writes, edits and reviews business emails and messages in Russian using the method of Maxim Ilyakhov and Lyudmila Sarycheva.
 - **[decision-brief](skills/decision-brief/)** researches a request and presents the choices, with a recommendation for each. Written in English, replies in your language.
