@@ -319,6 +319,17 @@ class Secrets(Case):
             self.assertNotIn(secret, self.seen(run))
         self.assertIn("cat > .env", self.seen(run))
 
+    def test_an_address_next_to_a_password_leaves_it_hidden(self):
+        self.chat("s", [("user", "password: hunter" + "22 see https://example.com/a and go on"),
+                        ("user", "it printed one\\n" + "glpat-" + "x1Y2" * 6),
+                        self.call("Bash", command="printf 'one\\n%s'" % ("AKIA" + "Q7RS" * 4))])
+        run = self.ready()
+        self.tool("collect", run)
+        self.tool("replay", run)
+        for secret in ("hunter" + "22", "glpat-" + "x1Y2" * 6, "AKIA" + "Q7RS" * 4):
+            self.assertNotIn(secret, self.seen(run))
+        self.assertIn("and go on", self.seen(run))
+
     def test_the_ledger_hides_keys_and_leaves_file_names(self):
         self.chat("c", [("user", "again")])
         run = self.ready()
@@ -638,6 +649,19 @@ class Integrations(Case):
         plan = read(os.path.join(run, "plan.md"))
         self.assertNotIn("Smith", plan)
         self.assertTrue(all("Chat %d." % n in plan for n in range(1, 41)))
+
+    def test_a_chat_dropped_later_leaves_the_plans_that_name_it(self):
+        self.chat("22222222-bbbb", [("user", "x")], extra=[{"type": "custom-title", "customTitle": "Smith matter"}])
+        first, second = self.ready(), self.tool("start")["run"]
+        for run in (first, second):
+            self.tool("collect", run)
+        write(os.path.join(first, "raw", "app-sessions.json"), json.dumps([
+            {"sessionId": "s1", "title": "Smith matter", "lastActivityAt": ago(60), "isArchived": False}]))
+        self.tool("rows", first)
+        self.assertIn("Smith", read(os.path.join(first, "plan.md")))
+        self.tool("drop", second, "22222222-bbbb")
+        self.assertNotIn("Smith", self.seen(first) + self.seen(second))
+        self.assertIn("no such row", self.tool("apply", first, "--yes", "r1", code=2))
 
     def test_a_changed_answer_of_the_app_stops_with_a_reason(self):
         run = self.ready("--no-private")

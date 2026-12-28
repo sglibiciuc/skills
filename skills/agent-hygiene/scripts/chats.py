@@ -63,16 +63,21 @@ def named_values(s):
     return out
 
 
+# \n, \r or \t written out right before a key hides where the key starts
+GLUED = re.compile(r"(\\[nrt])(?=(?i:sk[-_]|gh[pousr]_|github_pat_|glpat-|xox[abps]-|akia|aiza|eyj|pass|bearer|basic|-u))")
+
+
 def mask(s, named=True):
     """Hide keys known by shape and the values after a word that names a secret, all found on the original text.
     named=False leaves the second kind alone: it would spoil a file name such as token-check.py."""
+    s = GLUED.sub(r"\1 ", s)
     spans = [(next((m.end(n) for n in range(1, KEY.groups + 1) if m.group(n)), m.start()), m.end()) for m in KEY.finditer(s)]
     for m in re.finditer(r"\S+", s) if u"://" in s else ():  # scheme://name:password@host, whatever the password holds
         word = m.group()
         end = word.rfind(u"@")
-        named = re.search(r"://[^\s/:@]*:", word[:max(end, 0)])
-        if named:
-            spans.append((m.start() + named.end(), m.start() + end))
+        login = re.search(r"://[^\s/:@]*:", word[:max(end, 0)])
+        if login:
+            spans.append((m.start() + login.end(), m.start() + end))
     spans = [(a, re.compile(u"[^\\s'\"`,]*").match(s, b).end()) for a, b in spans]  # a key goes to the end of its word
     out, at = [], 0
     for a, b in sorted(spans + (named_values(s) if named else [])):

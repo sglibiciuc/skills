@@ -91,6 +91,7 @@ def drop(a):
     for d in glob.glob(os.path.join(glob.escape(runs()), "*")):
         if d == a.run or ids & set(c["chat"] for c in store.read_json(os.path.join(d, "raw", "chats.json"), [])):
             chats.clear(d)
+        tidy.withdraw(d, set(known[i] for i in ids))
     return {"dropped": len(ids), "next": "run collect again"}
 
 

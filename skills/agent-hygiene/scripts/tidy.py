@@ -501,6 +501,17 @@ def undo(run):
     return dict(out, rows=sorted(back))
 
 
+def withdraw(run, titles):
+    """Take the titles of dropped chats out of a plan and out of the app's list. The numbers stay, so an old yes cannot reach another row."""
+    app, path = os.path.join(run, "raw", "app-sessions.json"), os.path.join(run, "rows.json")
+    if os.path.isfile(app):
+        os.remove(app)
+    old = store.read_json(path, {})
+    if titles & set(d for r in old.get("rows") or [] for d in r.get("details") or []):
+        store.write_json(path, dict(old, rows=[]))
+        store.write_text(os.path.join(run, "plan.md"), "A chat of this plan was dropped. Build the plan again.\n")
+
+
 def forget(run):
     """Remove the chat text collected into this run folder: files this skill wrote itself."""
     for d, pattern in (("raw", "*"), ("model", "corrections-*")):
