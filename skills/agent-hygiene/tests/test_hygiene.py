@@ -204,6 +204,29 @@ class PrivateZones(Case):
         self.assertEqual(self.tool("collect", run)["messages"], 1)
         self.assertNotIn("HIDDEN-THOUGHT", self.seen(run))
 
+    def test_a_folder_given_by_a_link_is_known_by_its_real_name_too(self):
+        vault, link = os.path.join(self.home, "My Vault"), os.path.join(self.home, "journal")
+        os.makedirs(vault)
+        try:
+            os.symlink(vault, link)
+        except OSError:
+            self.skipTest("no links here")
+        for n, turn in enumerate([self.call("Bash", command="cat 'My Vault/a.md'"), self.call("Bash", command="cat '%s/a.md'" % vault),
+                                  ("user", [{"type": "tool_result", "content": vault + "/a.md: x"}])]):
+            self.chat("v%d" % n, [("user", "HIDDEN-THOUGHT %d" % n), turn], folder=self.home)
+        run = self.ready("--private-folder", link)
+        self.assertEqual(self.tool("collect", run)["private_found_inside"], 3)
+        self.assertNotIn("HIDDEN-THOUGHT", self.seen(run))
+
+    def test_a_dropped_chat_leaves_every_open_run(self):
+        self.chat("11111111-aaaa", [("user", "HIDDEN-THOUGHT")])
+        first, second = self.ready(), self.tool("start")["run"]
+        self.tool("collect", first)
+        self.tool("collect", second)
+        self.tool("drop", second, "11111111-aaaa")
+        self.assertNotIn("HIDDEN-THOUGHT", self.seen(first) + self.seen(second))
+        self.assertIn("collect again", self.tool("find", first, "x", code=2))
+
     def test_a_dropped_chat_stays_out(self):
         self.chat("11111111-aaaa", [("user", "HIDDEN-THOUGHT")])
         run = self.ready()
@@ -284,6 +307,33 @@ class Secrets(Case):
         self.assertIn("curl", self.seen(run))
         for secret in (KEY, TOKEN):
             self.assertNotIn(secret, self.seen(run))
+
+    def test_a_key_at_the_start_of_a_line_or_behind_a_long_call_is_hidden(self):
+        lines = ["glpat-" + "x1Y2" * 6, "AKIA" + "Q7RS" * 4, "sk-" + "ant-" + "b3C4" * 5, "pass=" + "hunter" + "22", TOKEN]
+        self.chat("s", [("user", "write it")] + [self.call("Bash", command="cat > .env <<X\n%s\nX" % x) for x in lines]
+                  + [self.call("Bash", command=(TOKEN + " ") * 95 + "x" * 100 + " https://me:" + "Qw3rty" * 8 + "@host/x")])
+        run = self.ready()
+        self.tool("collect", run)
+        self.tool("replay", run)
+        for secret in lines + ["hunter" + "22", "Qw3rty"]:
+            self.assertNotIn(secret, self.seen(run))
+        self.assertIn("cat > .env", self.seen(run))
+
+    def test_the_ledger_hides_keys_and_leaves_file_names(self):
+        self.chat("c", [("user", "again")])
+        run = self.ready()
+        self.tool("collect", run)
+        write(os.path.join(run, "model", "corrections-1.json"), json.dumps([{"id": "m1", "mistake": "used " + KEY, "quote": "again"}]))
+        write(os.path.join(run, "model", "mistakes.json"), json.dumps([{"mistake": "used " + KEY, "form": "check", "why": "w", "installed": True,
+                                                                       "cure": "hooks/token-check.py " + TOKEN, "undo": "remove hooks/token-check.py, " + TOKEN}]))
+        self.tool("record", run)
+        self.tool("count", run)
+        book = read(os.path.join(self.state, "mistakes.json"))
+        self.assertIn("remove hooks/token-check.py", book)
+        with open(os.path.join(run, "model", "corrections-count.json"), encoding="utf-8") as f:
+            self.assertEqual(json.load(f)[0]["cured"], datetime.date.today().isoformat())
+        for text in (book, read(os.path.join(run, "model", "mistakes.json")), read(os.path.join(run, "model", "corrections-count.json"))):
+            self.assertFalse(KEY in text or TOKEN in text)
 
     def test_the_chat_text_is_removed_at_the_end(self):
         self.chat("s", [("user", "ORDINARY-WORDS")])
@@ -487,6 +537,37 @@ class Order(Case):
         self.tool("apply", run, "--auto")
         self.assertTrue(os.path.exists(self.idle))
         self.assertFalse(os.path.exists(self.two))
+
+    def test_auto_leaves_what_the_agent_judged_to_the_user(self):
+        self.tool("finish", self.plan())
+        self.tool("setup", "--auto", "on")
+        one = write(os.path.join(self.memory, "three.md"), "the only one\n")
+        run = self.plan({"path": one, "text": "looks old", "do": "note_move"}, {"path": self.two, "text": "keep it", "do": "note_move"})
+        self.tool("apply", run, "--auto")
+        self.assertTrue(os.path.exists(one) and os.path.exists(self.two))
+        self.assertNotIn("gone.md", read(self.index))
+
+    def test_a_link_into_the_zone_is_neither_read_nor_changed(self):
+        index, head = os.path.join(self.diary, "MEMORY.md"), os.path.join(self.diary, "SKILL.md")
+        write(index, "- [Two](two.md): HIDDEN-THOUGHT\n")
+        write(head, "---\nname: HIDDEN-THOUGHT\ndescription: x\n---\n")
+        os.remove(self.index)
+        folder = self.skill("outer")
+        os.remove(os.path.join(folder, "SKILL.md"))
+        try:
+            os.symlink(index, self.index)
+            os.symlink(head, os.path.join(folder, "SKILL.md"))
+        except OSError:
+            self.skipTest("no links here")
+        before = read(index), read(head)
+        run = self.plan()
+        self.assertNotIn("HIDDEN-THOUGHT", self.seen(run))
+        self.assertNotIn("outer", self.rows)
+        for row in self.rows.values():
+            if row["title"] in ("one.md", "two.md"):
+                self.tool("apply", run, "--yes", row["id"])
+        self.assertEqual((read(index), read(head)), before)
+        self.assertNotIn("HIDDEN-THOUGHT", self.seen(run))
 
     def test_a_row_the_user_left_does_not_come_back(self):
         run = self.plan()

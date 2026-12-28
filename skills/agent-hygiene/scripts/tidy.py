@@ -76,7 +76,7 @@ def skills(private):
     for root in (os.path.join(store.claude_dir(), "skills"), os.path.expanduser("~/.agents/skills"), os.path.join(store.codex_dir(), "skills")):
         for f in sorted(glob.glob(os.path.join(glob.escape(root), "*", "SKILL.md"))):
             folder = os.path.dirname(f)
-            if private.path(folder):
+            if private.path(folder) or private.path(f):
                 continue
             m = re.search(r"(?m)^name:\s*[\"']?([^\"'\n]+?)[\"']?\s*$", frontmatter(store.read_text(f)))
             out.setdefault(m.group(1) if m else os.path.basename(folder), []).append(folder)
@@ -331,12 +331,12 @@ def build(run):
             hidden += 1
             continue
         kind = r["action"]["kind"] if r["action"] else None
-        r.pop("judged", None)
+        judged = r.pop("judged", False)
         state = current(r["action"])
         mark = store.sha(json.dumps([key, r["fp"], state, r["action"]], sort_keys=True))[:16]
         r.update(id=numbers.setdefault(mark, "r%d" % (len(numbers) + 1)), title=chats.mask(str(r["title"])), text=chats.mask(r["text"]),
                  details=[chats.mask(str(d)) for d in r.get("details") or []], undo=UNDO.get(kind), what=WHAT.get(kind),
-                 needs_yes=bool(kind) and kind not in UNDOABLE, state=state)
+                 needs_yes=bool(kind) and (judged or kind not in UNDOABLE), state=state)
         out.append(r)
     store.write_json(os.path.join(run, "rows.json"), {"rows": out, "not_checked": unchecked, "numbers": numbers})
     store.write_text(os.path.join(run, "plan.md"), plan_text(run, out, unchecked, hidden))
@@ -383,6 +383,9 @@ def _do(ch, a):
     if kind in ("skill_move", "skill_manual", "note_move", "task_move", "index_drop", "edit"):
         if store.Private().path(path):
             raise store.Stop("the path is private now: " + path)
+        beside = {"note_move": os.path.join(os.path.dirname(path), "MEMORY.md"), "skill_manual": os.path.join(path, "SKILL.md")}.get(kind)
+        if beside and store.Private().path(beside):
+            raise store.Stop("it leads into a private folder: " + beside)
     if kind in ("skill_move", "task_move"):
         ch.move(path)
     elif kind == "note_move":

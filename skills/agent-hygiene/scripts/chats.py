@@ -63,8 +63,9 @@ def named_values(s):
     return out
 
 
-def mask(s):
-    """Hide keys known by shape and the values after a word that names a secret, all found on the original text."""
+def mask(s, named=True):
+    """Hide keys known by shape and the values after a word that names a secret, all found on the original text.
+    named=False leaves the second kind alone: it would spoil a file name such as token-check.py."""
     spans = [(next((m.end(n) for n in range(1, KEY.groups + 1) if m.group(n)), m.start()), m.end()) for m in KEY.finditer(s)]
     for m in re.finditer(r"\S+", s) if u"://" in s else ():  # scheme://name:password@host, whatever the password holds
         word = m.group()
@@ -74,7 +75,7 @@ def mask(s):
             spans.append((m.start() + named.end(), m.start() + end))
     spans = [(a, re.compile(u"[^\\s'\"`,]*").match(s, b).end()) for a, b in spans]  # a key goes to the end of its word
     out, at = [], 0
-    for a, b in sorted(spans + named_values(s)):
+    for a, b in sorted(spans + (named_values(s) if named else [])):
         if a >= at:
             out.append(s[at:a] + u"***")
         at = max(at, b)
@@ -314,6 +315,9 @@ def replay(run):
     return dict(kinds, chats=chats, file=target)
 
 
+BREAK = re.compile(r"(\\\\)|\\[nrt]")  # a line break written as a code hides the start of a key
+
+
 def _replay(path, private, since):
     rows, chat = [], chat_id(path)
     with open(path, encoding="utf-8", errors="replace") as f:
@@ -344,12 +348,15 @@ def _replay(path, private, since):
                 found.append(("call", p.get("name") or p["type"], p.get("arguments") or p.get("input") or p.get("action")))
             for kind, name, text in found if ts >= since else ():
                 text = text if isinstance(text, str) else json.dumps(text, ensure_ascii=False)
-                rows.append({"chat": chat, "ts": ts[:19], "kind": kind, "tool": name or "", "text": mask(text[:4000])[:2000]})
+                rows.append({"chat": chat, "ts": ts[:19], "kind": kind, "tool": name or "", "text": mask(BREAK.sub(lambda m: m.group(1) or "\n", text) if kind == "call" else text)[:2000]})
     return None if rows and _helpers(path, private) else rows
 
 
 def messages(run):
-    return [json.loads(x) for x in store.read_text(os.path.join(raw_dir(run), "messages.jsonl")).splitlines() if x]
+    path = os.path.join(raw_dir(run), "messages.jsonl")
+    if not os.path.isfile(path):
+        raise store.Stop("this run holds no collected messages: run collect again")
+    return [json.loads(x) for x in store.read_text(path).splitlines() if x]
 
 
 def find(run, pattern):
@@ -362,6 +369,13 @@ def find(run, pattern):
 
 def _plain(s):
     return " ".join(s.replace("ё", "е").replace("…", " ").split()).lower().strip(" .")
+
+
+def _keyless(x):
+    """The same data with keys known by their shape hidden in every string."""
+    if isinstance(x, dict):
+        return dict((k, _keyless(v)) for k, v in x.items())
+    return [_keyless(v) for v in x] if isinstance(x, list) else mask(x, named=False) if isinstance(x, str) else x
 
 
 def ledger():
@@ -378,7 +392,7 @@ def count(run):
             if not m or not c.get("quote") or not c.get("mistake") or _plain(c["quote"]) not in _plain(m["said"]):
                 dropped.append(c.get("id"))
                 continue
-            g = groups.setdefault(c["mistake"].strip(), {"chats": set(), "items": [], "high": 0})
+            g = groups.setdefault(_keyless(c["mistake"].strip()), {"chats": set(), "items": [], "high": 0})
             g["chats"].add(m["chat"])
             g["high"] += c.get("cost") == "high"
             g["items"].append({"id": m["id"], "ts": m["ts"], "chat": m["chat"][:8], "quote": c["quote"]})
@@ -405,8 +419,10 @@ FORMS = ("check", "script", "runbook", "text", "none")
 
 def record(run):
     """Keep the mistakes of this run in the ledger. A cure keeps its first date unless it was changed."""
-    known = ledger()
-    for m in store.read_json(os.path.join(run, "model", "mistakes.json")):
+    known, path = ledger(), os.path.join(run, "model", "mistakes.json")
+    found = _keyless(store.read_json(path))
+    store.write_json(path, found)
+    for m in found:
         old = known.get(str(m.get("mistake") or "").strip())
         if m.get("removed"):
             if not old:
