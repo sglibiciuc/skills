@@ -155,7 +155,7 @@ class Private(object):
             for p in {full, os.path.realpath(full)}:
                 self.folders.append(fold(p).rstrip("/"))
                 self.slugs.append((slug(p), p.isascii()))
-            bases.append(fold(os.path.basename(full)))
+                bases.append(fold(os.path.basename(p)))
         self.words = [fold(w) for w in zones.get("words") or [] if w.strip()]
         self.marks = [m for m in set(self.words + bases) if m]
         names = "|".join(re.escape(b) for b in bases if b)

@@ -38,7 +38,7 @@ On the first run the skill asks which folders and topics are private. It reads n
 | Tidy memory notes | yes | no |
 | Tidy old chats, scheduled tasks and connectors | in the Claude desktop app | no |
 
-The plan names everything the skill could not look at. With the optional [session-to-runbook](../session-to-runbook/README.md) skill installed, it looks deeper for the cause of a mistake.
+The plan names the main parts the skill could not check. With the optional [session-to-runbook](https://github.com/sglibiciuc/skills/tree/main/skills/session-to-runbook) skill installed, it looks deeper for the cause of a mistake.
 
 ## You decide what changes
 
@@ -54,7 +54,7 @@ One thing may not come back. When a chat is archived, the app can remove the sep
 
 ## Privacy
 
-The skill's code works on your computer and sends nothing over the network. It leaves out the chats you marked as private and hides common keys and passwords. The rest of your messages is read by your agent, so it goes to your model provider, as in any chat.
+The skill's code works on your computer and sends nothing over the network. It leaves out the chats you marked as private and hides common keys and passwords. The rest of your messages is read by your agent, so it goes to your model provider, as in any chat. In the Claude desktop app the agent also gets the list of your chats with their titles, private ones included.
 
 The filter can miss something: a private talk under a neutral title, or an unusual password. Name your private folders and words on the first run. [How the filter works and what it does not catch](docs/privacy-and-limits.md).
 
