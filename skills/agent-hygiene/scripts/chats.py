@@ -67,11 +67,15 @@ def named_values(s):
 GLUED = re.compile(r"(\\[nrt])(?=(?i:sk[-_]|gh[pousr]_|github_pat_|glpat-|xox[abps]-|akia|aiza|eyj|pass|bearer|basic|-u))")
 
 
+FILE_END = re.compile(r"\.[a-z]{1,4}(?!\w)")
+
+
 def mask(s, named=True):
     """Hide keys known by shape and the values after a word that names a secret, all found on the original text.
-    named=False leaves the second kind alone: it would spoil a file name such as token-check.py."""
+    named=False leaves the second kind alone: it would spoil a file name such as token-check.py. A long file name is no key either."""
     s = GLUED.sub(r"\1 ", s)
-    spans = [(next((m.end(n) for n in range(1, KEY.groups + 1) if m.group(n)), m.start()), m.end()) for m in KEY.finditer(s)]
+    spans = [(next((m.end(n) for n in range(1, KEY.groups + 1) if m.group(n)), m.start()), m.end()) for m in KEY.finditer(s)
+             if named or not FILE_END.match(s, m.end())]
     for m in re.finditer(r"\S+", s) if u"://" in s else ():  # scheme://name:password@host, whatever the password holds
         word = m.group()
         end = word.rfind(u"@")

@@ -12,7 +12,7 @@ Details for the [Agent hygiene](../README.md) skill.
 
 **Private words** leave out every chat where they occur in the title, the messages, a path or a call. What a tool only returned is not searched for words. A word also matches inside longer words, so pick words that are not part of your daily work. To add folders or words later, tell the skill.
 
-**Titles.** In the Claude desktop app the agent asks the app for the list of chats and sees every title, private ones included. The code leaves private chats out of the plan afterwards. The code cannot recognise a private talk by its meaning. The agent looks through the chat titles and drops the doubtful ones, but a private talk can stay behind a neutral title.
+**Titles.** In the Claude desktop app the agent asks the app for the list of chats and sees every title, private ones included. The plan leaves out chats of a private folder and chats with a private word in the title. A chat that is private only by its contents can still appear there by its title. The code cannot recognise a private talk by its meaning. The agent looks through the chat titles and drops the doubtful ones, but a private talk can stay behind a neutral title.
 
 ## Keys and passwords
 
@@ -27,7 +27,7 @@ The skill's scripts do not use the network and run no commands found in chats.
 ## Changes
 
 - If a file has changed since the plan was shown, the skill leaves it alone.
-- With auto on, it removes dead lines of the memory index and moves notes with an exact copy to the reserve. Skills, edits to other files, chats, scheduled tasks, connectors and new checks always need your yes.
+- With auto on, it removes dead lines of the memory index and moves a note to the reserve when another note has the same text. Skills, edits to other files, chats, scheduled tasks, connectors and new checks always need your yes.
 
 ## Limits
 

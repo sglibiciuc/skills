@@ -12,7 +12,7 @@ After the last `collect` and before `rows`, call each tool and save its answer a
 
 When `rows` stops because an answer has changed, remove that file and go on.
 
-Code leaves out pinned, grouped, running, unread and private chats, and servers that are not connectors of the user's account.
+Code leaves out pinned, grouped, running, unread chats, chats of a private folder or with a private word in the title, and servers that are not connectors of the user's account.
 
 ## Applying
 

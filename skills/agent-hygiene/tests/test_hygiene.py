@@ -311,7 +311,7 @@ class Secrets(Case):
     def test_a_key_at_the_start_of_a_line_or_behind_a_long_call_is_hidden(self):
         lines = ["glpat-" + "x1Y2" * 6, "AKIA" + "Q7RS" * 4, "sk-" + "ant-" + "b3C4" * 5, "pass=" + "hunter" + "22", TOKEN]
         self.chat("s", [("user", "write it")] + [self.call("Bash", command="cat > .env <<X\n%s\nX" % x) for x in lines]
-                  + [self.call("Bash", command=(TOKEN + " ") * 95 + "x" * 100 + " https://me:" + "Qw3rty" * 8 + "@host/x")])
+                  + [self.call("Bash", command=(TOKEN + " ") * 95 + "x" * 70 + " https://me:" + "Qw3rty" * 8 + "@host/x")])
         run = self.ready()
         self.tool("collect", run)
         self.tool("replay", run)
@@ -336,11 +336,12 @@ class Secrets(Case):
         self.tool("collect", run)
         write(os.path.join(run, "model", "corrections-1.json"), json.dumps([{"id": "m1", "mistake": "used " + KEY, "quote": "again"}]))
         write(os.path.join(run, "model", "mistakes.json"), json.dumps([{"mistake": "used " + KEY, "form": "check", "why": "w", "installed": True,
-                                                                       "cure": "hooks/token-check.py " + TOKEN, "undo": "remove hooks/token-check.py, " + TOKEN}]))
+                                                                       "cure": "hooks/token-check.py hooks/block_production_database_commands_v2.py " + TOKEN, "undo": "remove hooks/token-check.py, " + TOKEN}]))
         self.tool("record", run)
         self.tool("count", run)
         book = read(os.path.join(self.state, "mistakes.json"))
         self.assertIn("remove hooks/token-check.py", book)
+        self.assertIn("hooks/block_production_database_commands_v2.py", book)
         with open(os.path.join(run, "model", "corrections-count.json"), encoding="utf-8") as f:
             self.assertEqual(json.load(f)[0]["cured"], datetime.date.today().isoformat())
         for text in (book, read(os.path.join(run, "model", "mistakes.json")), read(os.path.join(run, "model", "corrections-count.json"))):
@@ -568,6 +569,9 @@ class Order(Case):
         try:
             os.symlink(index, self.index)
             os.symlink(head, os.path.join(folder, "SKILL.md"))
+            old = datetime.datetime.now().timestamp() - 90 * 86400
+            for path in (head, folder):
+                os.utime(path, (old, old))
         except OSError:
             self.skipTest("no links here")
         before = read(index), read(head)
@@ -658,6 +662,8 @@ class Integrations(Case):
         write(os.path.join(first, "raw", "app-sessions.json"), json.dumps([
             {"sessionId": "s1", "title": "Smith matter", "lastActivityAt": ago(60), "isArchived": False}]))
         self.tool("rows", first)
+        self.chat("22222222-bbbb", [("user", "x")], extra=[{"type": "custom-title", "customTitle": "New name"}])
+        self.tool("collect", second)
         self.assertIn("Smith", read(os.path.join(first, "plan.md")))
         self.tool("drop", second, "22222222-bbbb")
         self.assertNotIn("Smith", self.seen(first) + self.seen(second))

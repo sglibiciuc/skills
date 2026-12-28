@@ -89,9 +89,10 @@ def drop(a):
     # the title only as a checksum: enough to keep the chat out of the app's list too
     store.write_json(store.dropped_path(), dict(store.read_json(store.dropped_path(), {}), **dict((i, store.sha(known[i])) for i in ids)))
     for d in glob.glob(os.path.join(glob.escape(runs()), "*")):
-        if d == a.run or ids & set(c["chat"] for c in store.read_json(os.path.join(d, "raw", "chats.json"), [])):
+        here = dict((c["chat"], c["title"]) for c in store.read_json(os.path.join(d, "raw", "chats.json"), []))
+        if d == a.run or ids & set(here):
             chats.clear(d)
-        tidy.withdraw(d, set(known[i] for i in ids))
+        tidy.withdraw(d, set(t[i] for t in (known, here) for i in ids if i in t))  # it may have been renamed between the runs
     return {"dropped": len(ids), "next": "run collect again"}
 
 
